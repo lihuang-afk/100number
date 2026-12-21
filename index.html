@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>数字映射填充器</title>
+    <title>本地-100右侧</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -82,6 +82,31 @@
             color: #fff !important;
             animation: popIn 0.3s ease;
         }
+        .cell-purple {
+            background-color: #8e44ad !important;
+            color: #fff !important;
+            animation: popIn 0.3s ease;
+        }
+        .cell-brown {
+            background-color: #8d6e63 !important;
+            color: #fff !important;
+            animation: popIn 0.3s ease;
+        }
+        .cell-gray {
+            background-color: #7f8c8d !important;
+            color: #fff !important;
+            animation: popIn 0.3s ease;
+        }
+        .cell-orange {
+            background-color: #e67e22 !important;
+            color: #fff !important;
+            animation: popIn 0.3s ease;
+        }
+        .cell-lime {
+            background-color: #84cc16 !important;
+            color: #fff !important;
+            animation: popIn 0.3s ease;
+        }
         @keyframes popIn {
             0% { transform: scale(0.8); }
             50% { transform: scale(1.1); }
@@ -92,6 +117,8 @@
             padding: 4px 2px;
             background: #fdf2f2;
             width: 80px;
+            text-align: center;
+            position: relative;
         }
         .input-group {
             display: flex;
@@ -153,6 +180,41 @@
             -webkit-appearance: none;
             margin: 0;
         }
+        /* 新增：手动输入列 */
+        th.manual-header {
+            background: #8e44ad;
+            border: 2px solid #6c3483;
+            width: 80px;
+            font-size: 14px;
+            padding: 10px 4px;
+        }
+        td.manual-cell {
+            border: 2px solid #8e44ad;
+            padding: 4px 2px;
+            background: #f8f4fb;
+            width: 80px;
+            text-align: center;
+            position: relative;
+        }
+        .manual-input-small {
+            width: 40px !important;
+            flex-shrink: 0;
+        }
+        .manual-input {
+            width: 48px;
+            height: 28px;
+            font-size: 14px;
+            text-align: center;
+            border: 1.5px solid #bdc3c7;
+            border-radius: 4px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            padding: 0;
+        }
+        .manual-input:focus {
+            border-color: #8e44ad;
+            box-shadow: 0 0 0 2px rgba(142, 68, 173, 0.2);
+        }
         .theme-btn {
             width: 18px;
             height: 18px;
@@ -176,9 +238,49 @@
             background: #f1c40f;
             color: #f1c40f;
         }
-        .theme-btn-green {
-            background: #27ae60;
-            color: #27ae60;
+        /* 调色盘按钮（替代原绿色按钮） */
+        .theme-btn-picker {
+            background: #ecf0f1;
+            color: #7f8c8d;
+            font-size: 10px;
+            line-height: 1;
+        }
+        /* 颜色选择弹窗 */
+        .color-popup {
+            position: absolute;
+            right: 2px;
+            bottom: 32px;
+            display: none;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            background: #fff;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            padding: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+            z-index: 500;
+            width: 84px;
+        }
+        .color-popup.show {
+            display: flex;
+        }
+        .color-option {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid #ccc;
+            cursor: pointer;
+            transition: transform 0.15s;
+            padding: 0;
+            position: relative;
+        }
+        .color-option:hover {
+            transform: scale(1.25);
+        }
+        .color-option.active {
+            border-color: #333;
+            box-shadow: 0 0 0 2px #fff, 0 0 0 4px currentColor;
         }
         .theme-btn.active::after {
             content: "✓";
@@ -397,9 +499,13 @@
             h1 { font-size: 20px; }
             .temp-note-textarea { min-height: 90px; font-size: 14px; }
             .mark-input { width: 44px; height: 20px; font-size: 10px; }
+            .manual-input { width: 40px; height: 22px; font-size: 12px; }
             .theme-btn { width: 15px; height: 15px; }
+            .theme-btn-picker { font-size: 8px; }
             .toggle-btn { width: 22px; height: 22px; font-size: 16px; }
             .row2-controls { gap: 2px; }
+            .color-popup { width: 72px; gap: 5px; padding: 6px; bottom: 28px; }
+            .color-option { width: 18px; height: 18px; }
         }
     </style>
 </head>
@@ -411,7 +517,7 @@
                 <tr>
                     <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
                     <th>6</th><th>7</th><th>8</th><th>9</th><th>0</th>
-                    <th class="input-header">输入</th>
+                    <th class="input-header">输入</th><th class="manual-header">手动</th>
                 </tr>
             </thead>
             <tbody id="tbody"></tbody>
@@ -427,7 +533,7 @@
             <textarea class="temp-note-textarea" id="tempNote" placeholder="临时记录..."></textarea>
         </div>
 
-        <p class="hint">在右侧输入4个数字（0-9），自动映射到左侧对应列；<b style="color:#ff0000">红色=唯一</b>，<b style="color:#2196F3">蓝色=重复</b>；点击黄/绿圆点切换行颜色</p>
+        <p class="hint">在右侧输入4个数字（0-9），自动映射到左侧对应列；<b style="color:#ff0000">红色=唯一</b>，<b style="color:#2196F3">蓝色=重复</b>；点击黄色圆点切换黄色，点击调色盘按钮可选紫/绿/棕/灰/橙/青柠色</p>
         <p class="row-count" id="rowCount">当前行数: 0 / 100</p>
         <p class="save-status" id="saveStatus">已自动保存到本地</p>
 
@@ -466,6 +572,22 @@
         const importFile = document.getElementById('importFile');
         let saveTimer = null;
 
+        // 弹窗可选颜色：紫色、绿色、棕色、灰色、橙色、青柠色
+        const POPUP_COLORS = [
+            { name: 'purple', color: '#8e44ad', label: '紫色' },
+            { name: 'green',  color: '#27ae60', label: '绿色' },
+            { name: 'brown',  color: '#8d6e63', label: '棕色' },
+            { name: 'gray',   color: '#7f8c8d', label: '灰色' },
+            { name: 'orange', color: '#e67e22', label: '橙色' },
+            { name: 'lime',   color: '#84cc16', label: '青柠色' }
+        ];
+        const POPUP_COLOR_MAP = {};
+        POPUP_COLORS.forEach(c => { POPUP_COLOR_MAP[c.name] = c.color; });
+
+        // 导出/导入用的主题代码
+        const THEME_TO_CODE = { yellow: 'Y', green: 'G', purple: 'P', brown: 'B', gray: 'E', orange: 'O', lime: 'L' };
+        const CODE_TO_THEME = { Y: 'yellow', G: 'green', P: 'purple', B: 'brown', E: 'gray', O: 'orange', L: 'lime' };
+
         // 选择txt文件后自动读取内容填入文本框
         importFile.addEventListener('change', function() {
             const file = this.files[0];
@@ -494,8 +616,9 @@
                 const values = Array.from(inputs).map(inp => inp.value);
                 const theme = row.dataset.rowTheme || 'default';
                 const mark = row.querySelector('.mark-input') ? row.querySelector('.mark-input').value : '';
+                const manual = row.querySelector('.manual-input') ? row.querySelector('.manual-input').value : '';
                 const collapsed = row.classList.contains('collapsed');
-                data.push({ values: values, theme: theme, mark: mark, collapsed: collapsed });
+                data.push({ values: values, theme: theme, mark: mark, collapsed: collapsed, manual: manual });
             });
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -605,11 +728,19 @@
                 if ((row.dataset.rowTheme || 'default') !== 'default') changed++;
                 row.dataset.rowTheme = 'default';
                 const yellowBtn = row.querySelector('.theme-btn-yellow');
-                const greenBtn = row.querySelector('.theme-btn-green');
                 if (yellowBtn) yellowBtn.classList.remove('active');
-                if (greenBtn) greenBtn.classList.remove('active');
+                const pickerBtn = row.querySelector('.theme-btn-picker');
+                if (pickerBtn) {
+                    pickerBtn.style.background = '#ecf0f1';
+                    pickerBtn.style.color = '#7f8c8d';
+                }
+                const popup = row.querySelector('.color-popup');
+                if (popup) {
+                    popup.querySelectorAll('.color-option').forEach(o => o.classList.remove('active'));
+                }
                 updateRow(row.dataset.rowId);
             });
+            closeAllPopups();
             saveToLocal();
             updateClearThemeBtn();
         }
@@ -635,7 +766,20 @@
             }
         }
 
-        function toggleTheme(rowIdx, theme) {
+        // 关闭所有颜色弹窗
+        function closeAllPopups() {
+            document.querySelectorAll('.color-popup.show').forEach(p => p.classList.remove('show'));
+        }
+
+        // 点击页面其它位置时关闭弹窗
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.color-popup') && !e.target.closest('.theme-btn-picker')) {
+                closeAllPopups();
+            }
+        });
+
+        // 统一应用/切换主题（黄色按钮与弹窗颜色共用）
+        function applyTheme(rowIdx, theme) {
             const row = document.querySelector(`tr[data-row-id="${rowIdx}"]`);
             if (!row) return;
             const currentTheme = row.dataset.rowTheme || 'default';
@@ -643,13 +787,41 @@
             row.dataset.rowTheme = newTheme;
 
             const yellowBtn = row.querySelector('.theme-btn-yellow');
-            const greenBtn = row.querySelector('.theme-btn-green');
             if (yellowBtn) yellowBtn.classList.toggle('active', newTheme === 'yellow');
-            if (greenBtn) greenBtn.classList.toggle('active', newTheme === 'green');
 
+            const pickerBtn = row.querySelector('.theme-btn-picker');
+            if (pickerBtn) {
+                pickerBtn.style.background = POPUP_COLOR_MAP[newTheme] || '#ecf0f1';
+                pickerBtn.style.color = POPUP_COLOR_MAP[newTheme] || '#7f8c8d';
+            }
+            const popup = row.querySelector('.color-popup');
+            if (popup) {
+                popup.querySelectorAll('.color-option').forEach(o => {
+                    o.classList.toggle('active', o.dataset.theme === newTheme);
+                });
+            }
+
+            closeAllPopups();
             updateRow(rowIdx);
             saveToLocal();
             updateClearThemeBtn();
+        }
+
+        function toggleTheme(rowIdx, theme) {
+            applyTheme(rowIdx, theme);
+        }
+
+        function toggleColorPopup(rowIdx) {
+            const row = document.querySelector(`tr[data-row-id="${rowIdx}"]`);
+            if (!row) return;
+            const popup = row.querySelector('.color-popup');
+            if (!popup) return;
+            if (popup.classList.contains('show')) {
+                popup.classList.remove('show');
+            } else {
+                closeAllPopups();
+                popup.classList.add('show');
+            }
         }
 
         function createRow(initialData) {
@@ -696,7 +868,7 @@
                 container.appendChild(inp);
             }
 
-            // 第二行：标记输入框 + 黄/绿圆点
+            // 第二行：标记输入框 + 黄色圆点 + 调色盘按钮 + 隐藏按钮
             const row2 = document.createElement('div');
             row2.className = 'row2-controls';
 
@@ -721,19 +893,42 @@
             const yellowBtn = document.createElement('button');
             yellowBtn.className = 'theme-btn theme-btn-yellow' + (theme === 'yellow' ? ' active' : '');
             yellowBtn.title = '黄色';
-            yellowBtn.onclick = function() {
-                toggleTheme(rowIdx, 'yellow');
+            yellowBtn.onclick = function(e) {
+                e.stopPropagation();
+                applyTheme(rowIdx, 'yellow');
             };
 
-            const greenBtn = document.createElement('button');
-            greenBtn.className = 'theme-btn theme-btn-green' + (theme === 'green' ? ' active' : '');
-            greenBtn.title = '绿色';
-            greenBtn.onclick = function() {
-                toggleTheme(rowIdx, 'green');
+            // 调色盘按钮：点击弹出颜色选项框
+            const pickerBtn = document.createElement('button');
+            pickerBtn.className = 'theme-btn theme-btn-picker';
+            pickerBtn.title = '选择颜色';
+            pickerBtn.innerHTML = '🎨';
+            if (POPUP_COLOR_MAP[theme]) {
+                pickerBtn.style.background = POPUP_COLOR_MAP[theme];
+                pickerBtn.style.color = POPUP_COLOR_MAP[theme];
+            }
+            pickerBtn.onclick = function(e) {
+                e.stopPropagation();
+                toggleColorPopup(rowIdx);
             };
 
-            btnGroup.appendChild(yellowBtn);
-            btnGroup.appendChild(greenBtn);
+            // 颜色选项弹窗（选定后自动隐藏）
+            const popup = document.createElement('div');
+            popup.className = 'color-popup';
+            POPUP_COLORS.forEach(c => {
+                const opt = document.createElement('button');
+                opt.className = 'color-option';
+                opt.dataset.theme = c.name;
+                opt.style.background = c.color;
+                opt.style.color = c.color;
+                opt.title = c.label;
+                if (theme === c.name) opt.classList.add('active');
+                opt.onclick = function(e) {
+                    e.stopPropagation();
+                    applyTheme(rowIdx, c.name);
+                };
+                popup.appendChild(opt);
+            });
 
             const toggleBtn = document.createElement('button');
             toggleBtn.className = 'toggle-btn';
@@ -742,6 +937,17 @@
             toggleBtn.onclick = function() {
                 toggleRowVisibility(rowIdx);
             };
+
+            // 原黄色/选择颜色按钮位置：改为40px手动输入框
+            const smallManualInput = document.createElement('input');
+            smallManualInput.type = 'text';
+            smallManualInput.className = 'manual-input manual-input-small';
+            smallManualInput.maxLength = 4;
+            smallManualInput.placeholder = '';
+            smallManualInput.addEventListener('input', function() {
+                saveToLocal();
+            });
+            btnGroup.appendChild(smallManualInput);
             btnGroup.appendChild(toggleBtn);
 
             if (initialData && initialData.collapsed) {
@@ -757,6 +963,41 @@
             wrapper.appendChild(row2);
             inputTd.appendChild(wrapper);
             tr.appendChild(inputTd);
+
+            // 新增：手动输入列（每行一个格子，可手动输入）
+            const manualTd = document.createElement('td');
+            manualTd.className = 'manual-cell';
+            const manualWrapper = document.createElement('div');
+            manualWrapper.style.display = 'flex';
+            manualWrapper.style.flexDirection = 'column';
+            manualWrapper.style.alignItems = 'center';
+            manualWrapper.style.gap = '4px';
+
+            const manualInput = document.createElement('input');
+            manualInput.type = 'text';
+            manualInput.className = 'manual-input';
+            manualInput.maxLength = 4;
+            manualInput.placeholder = '';
+            if (initialData && initialData.manual !== undefined) {
+                manualInput.value = initialData.manual;
+            }
+            manualInput.addEventListener('input', function() {
+                saveToLocal();
+            });
+            manualWrapper.appendChild(manualInput);
+
+            // 黄色与调色盘按钮放在“手动”列输入框下方
+            const manualThemeGroup = document.createElement('div');
+            manualThemeGroup.style.display = 'flex';
+            manualThemeGroup.style.justifyContent = 'center';
+            manualThemeGroup.style.alignItems = 'center';
+            manualThemeGroup.style.gap = '4px';
+            manualThemeGroup.appendChild(yellowBtn);
+            manualThemeGroup.appendChild(pickerBtn);
+            manualWrapper.appendChild(manualThemeGroup);
+            manualTd.appendChild(manualWrapper);
+            manualTd.appendChild(popup);
+            tr.appendChild(manualTd);
 
             inputs.forEach((inp, idx) => {
                 inp.addEventListener('input', function() {
@@ -796,7 +1037,8 @@
                 const cell = document.getElementById(`cell-${rowIdx}-${c}`);
                 if (cell) {
                     cell.textContent = '';
-                    cell.classList.remove('cell-unique', 'cell-dup', 'cell-yellow', 'cell-green');
+                    cell.classList.remove('cell-unique', 'cell-dup', 'cell-yellow', 'cell-green',
+                        'cell-purple', 'cell-brown', 'cell-gray', 'cell-orange', 'cell-lime');
                 }
             }
 
@@ -814,10 +1056,8 @@
                         const cell = document.getElementById(`cell-${rowIdx}-${colIdx}`);
                         if (cell) {
                             cell.textContent = val;
-                            if (theme === 'yellow') {
-                                cell.classList.add('cell-yellow');
-                            } else if (theme === 'green') {
-                                cell.classList.add('cell-green');
+                            if (theme !== 'default') {
+                                cell.classList.add('cell-' + theme);
                             } else {
                                 if (countMap[val] >= 2) {
                                     cell.classList.add('cell-dup');
@@ -854,11 +1094,12 @@
                 const values = Array.from(inputs).map(inp => inp.value);
                 const theme = row.dataset.rowTheme || 'default';
                 const mark = row.querySelector('.mark-input') ? row.querySelector('.mark-input').value : '';
+                const manual = row.querySelector('.manual-input') ? row.querySelector('.manual-input').value : '';
                 if (values.some(v => v !== '')) {
                     let line = values.join('');
-                    if (theme === 'yellow') line += '|Y';
-                    else if (theme === 'green') line += '|G';
+                    if (THEME_TO_CODE[theme]) line += '|' + THEME_TO_CODE[theme];
                     if (mark) line += '|M' + mark;
+                    if (manual) line += '|H' + manual;
                     data.push(line);
                 }
             });
@@ -901,6 +1142,7 @@
             lines.forEach(line => {
                 let theme = 'default';
                 let mark = '';
+                let manual = '';
                 let numPart = line;
 
                 const markMatch = numPart.match(/\|M(\d{1,4})$/);
@@ -909,20 +1151,25 @@
                     numPart = numPart.slice(0, numPart.lastIndexOf('|M'));
                 }
 
-                if (numPart.endsWith('|Y')) {
-                    theme = 'yellow';
-                    numPart = numPart.slice(0, -2);
-                } else if (numPart.endsWith('|G')) {
-                    theme = 'green';
+                const manualMatch = numPart.match(/\|H(.+)$/);
+                if (manualMatch) {
+                    manual = manualMatch[1];
+                    numPart = numPart.slice(0, numPart.lastIndexOf('|H'));
+                }
+
+                // 支持 |Y |G |P |B |E |O |L 主题后缀
+                const suffix = numPart.slice(-2);
+                if (suffix.charAt(0) === '|' && CODE_TO_THEME[suffix.charAt(1)]) {
+                    theme = CODE_TO_THEME[suffix.charAt(1)];
                     numPart = numPart.slice(0, -2);
                 }
 
                 let digits = numPart.replace(/[^0-9]/g, '').split('');
                 if (digits.length >= 4) {
-                    validData.push({ values: digits.slice(0, 4), theme: theme, mark: mark });
+                    validData.push({ values: digits.slice(0, 4), theme: theme, mark: mark, manual: manual });
                 } else if (digits.length > 0) {
                     while (digits.length < 4) digits.push('');
-                    validData.push({ values: digits, theme: theme, mark: mark });
+                    validData.push({ values: digits, theme: theme, mark: mark, manual: manual });
                 }
             });
             if (validData.length === 0) {
