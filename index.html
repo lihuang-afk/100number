@@ -1151,28 +1151,31 @@
                 let smallManual = '';
                 let numPart = line;
 
-                // 标记 |M数字
-                const markMatch = numPart.match(/\|M(\d{1,4})$/);
-                if (markMatch) {
-                    mark = markMatch[1];
-                    numPart = numPart.slice(0, numPart.lastIndexOf('|M'));
-                }
+                // 必须从最右侧字段开始依次剥离（与导出顺序 M→H→S 相反）：
+                // 顺序为 S(小手动框) → H(手动列) → M(标记) → 主题色
 
-                // 手动列输入框 |H内容
-                const hi = numPart.lastIndexOf('|H');
-                if (hi !== -1) {
-                    manual = numPart.slice(hi + 2);
-                    numPart = numPart.slice(0, hi);
-                }
-
-                // 输入列小手动输入框 |S内容
+                // 1. 输入列小手动输入框 |S内容（最右侧字段）
                 const si = numPart.lastIndexOf('|S');
                 if (si !== -1) {
                     smallManual = numPart.slice(si + 2);
                     numPart = numPart.slice(0, si);
                 }
 
-                // 支持 |Y |G |P |B |E |O |L 主题后缀
+                // 2. 手动列输入框 |H内容
+                const hi = numPart.lastIndexOf('|H');
+                if (hi !== -1) {
+                    manual = numPart.slice(hi + 2);
+                    numPart = numPart.slice(0, hi);
+                }
+
+                // 3. 标记 |M数字（必须为1-4位纯数字才认定）
+                const markMatch = numPart.match(/\|M(\d{1,4})$/);
+                if (markMatch) {
+                    mark = markMatch[1];
+                    numPart = numPart.slice(0, numPart.length - markMatch[0].length);
+                }
+
+                // 4. 支持 |Y |G |P |B |E |O |L 主题后缀
                 const suffix = numPart.slice(-2);
                 if (suffix.charAt(0) === '|' && CODE_TO_THEME[suffix.charAt(1)]) {
                     theme = CODE_TO_THEME[suffix.charAt(1)];
