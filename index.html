@@ -547,7 +547,7 @@
     <div class="modal-overlay" id="importModal">
         <div class="modal">
             <h3>导入数据</h3>
-            <p style="color:#666; font-size:13px; margin-bottom:10px;">选择 txt 文件直接导入，或手动粘贴数据。每行4个数字，例如：<code>2568</code> 或 <code>2,5,6,8</code></p>
+            <p style="color:#666; font-size:13px; margin-bottom:10px;">选择 txt 文件直接导入，或手动粘贴数据。每行4个数字，例如：<code>2568</code>；可带后缀：<code>|Y</code>主题色、<code>|M12</code>标记、<code>|H文本</code>手动列、<code>|S文本</code>输入列小框</p>
             <input type="file" id="importFile" accept=".txt,text/plain" style="width:100%; margin-bottom:10px; font-size:14px; padding:8px; border:2px solid #ddd; border-radius:8px; cursor:pointer;">
             <textarea id="importText" placeholder="在此粘贴数据，或选择txt文件后自动填入..."></textarea>
             <div class="modal-btns">
@@ -616,9 +616,10 @@
                 const values = Array.from(inputs).map(inp => inp.value);
                 const theme = row.dataset.rowTheme || 'default';
                 const mark = row.querySelector('.mark-input') ? row.querySelector('.mark-input').value : '';
-                const manual = row.querySelector('.manual-input') ? row.querySelector('.manual-input').value : '';
+                const manual = row.querySelector('.manual-cell .manual-input') ? row.querySelector('.manual-cell .manual-input').value : '';
+                const smallManual = row.querySelector('.manual-input-small') ? row.querySelector('.manual-input-small').value : '';
                 const collapsed = row.classList.contains('collapsed');
-                data.push({ values: values, theme: theme, mark: mark, collapsed: collapsed, manual: manual });
+                data.push({ values: values, theme: theme, mark: mark, collapsed: collapsed, manual: manual, smallManual: smallManual });
             });
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -944,6 +945,9 @@
             smallManualInput.className = 'manual-input manual-input-small';
             smallManualInput.maxLength = 4;
             smallManualInput.placeholder = '';
+            if (initialData && initialData.smallManual !== undefined) {
+                smallManualInput.value = initialData.smallManual;
+            }
             smallManualInput.addEventListener('input', function() {
                 saveToLocal();
             });
@@ -1094,14 +1098,14 @@
                 const values = Array.from(inputs).map(inp => inp.value);
                 const theme = row.dataset.rowTheme || 'default';
                 const mark = row.querySelector('.mark-input') ? row.querySelector('.mark-input').value : '';
-                const manual = row.querySelector('.manual-input') ? row.querySelector('.manual-input').value : '';
-                if (values.some(v => v !== '')) {
-                    let line = values.join('');
-                    if (THEME_TO_CODE[theme]) line += '|' + THEME_TO_CODE[theme];
-                    if (mark) line += '|M' + mark;
-                    if (manual) line += '|H' + manual;
-                    data.push(line);
-                }
+                const manual = row.querySelector('.manual-cell .manual-input') ? row.querySelector('.manual-cell .manual-input').value : '';
+                const smallManual = row.querySelector('.manual-input-small') ? row.querySelector('.manual-input-small').value : '';
+                let line = values.join('');
+                if (THEME_TO_CODE[theme]) line += '|' + THEME_TO_CODE[theme];
+                if (mark) line += '|M' + mark;
+                if (manual) line += '|H' + manual;
+                if (smallManual) line += '|S' + smallManual;
+                data.push(line);
             });
             if (data.length === 0) {
                 alert('没有可导出的数据！');
@@ -1132,29 +1136,40 @@
         }
 
         function importData() {
-            const text = importText.value.trim();
+            const text = importText.value.replace(/\r/g, '').trim();
             if (!text) {
                 alert('请输入数据！');
                 return;
             }
-            const lines = text.split('\n').filter(line => line.trim() !== '');
+            // 保留空行，保证导出后导入行数一一对应
+            const lines = text.split('\n');
             const validData = [];
             lines.forEach(line => {
                 let theme = 'default';
                 let mark = '';
                 let manual = '';
+                let smallManual = '';
                 let numPart = line;
 
+                // 标记 |M数字
                 const markMatch = numPart.match(/\|M(\d{1,4})$/);
                 if (markMatch) {
                     mark = markMatch[1];
                     numPart = numPart.slice(0, numPart.lastIndexOf('|M'));
                 }
 
-                const manualMatch = numPart.match(/\|H(.+)$/);
-                if (manualMatch) {
-                    manual = manualMatch[1];
-                    numPart = numPart.slice(0, numPart.lastIndexOf('|H'));
+                // 手动列输入框 |H内容
+                const hi = numPart.lastIndexOf('|H');
+                if (hi !== -1) {
+                    manual = numPart.slice(hi + 2);
+                    numPart = numPart.slice(0, hi);
+                }
+
+                // 输入列小手动输入框 |S内容
+                const si = numPart.lastIndexOf('|S');
+                if (si !== -1) {
+                    smallManual = numPart.slice(si + 2);
+                    numPart = numPart.slice(0, si);
                 }
 
                 // 支持 |Y |G |P |B |E |O |L 主题后缀
@@ -1165,12 +1180,9 @@
                 }
 
                 let digits = numPart.replace(/[^0-9]/g, '').split('');
-                if (digits.length >= 4) {
-                    validData.push({ values: digits.slice(0, 4), theme: theme, mark: mark, manual: manual });
-                } else if (digits.length > 0) {
-                    while (digits.length < 4) digits.push('');
-                    validData.push({ values: digits, theme: theme, mark: mark, manual: manual });
-                }
+                if (digits.length > 4) digits = digits.slice(0, 4);
+                while (digits.length < 4) digits.push('');
+                validData.push({ values: digits, theme: theme, mark: mark, manual: manual, smallManual: smallManual });
             });
             if (validData.length === 0) {
                 alert('未找到有效的数据！');
